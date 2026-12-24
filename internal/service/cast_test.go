@@ -76,7 +76,7 @@ func (stubSealer) SealLiveURL(string) string { return "/live/tok123" }
 type stubProviderFactory struct{ streamURL string }
 
 func (f stubProviderFactory) New(domain.Playlist) (domain.Provider, error) {
-	return stubProvider{streamURL: f.streamURL}, nil
+	return stubProvider(f), nil
 }
 
 type stubProvider struct{ streamURL string }

@@ -85,7 +85,7 @@ func (s *Sealer) Open(token string) (string, error) {
 
 // LoadOrCreateKey reads a 32-byte key from path, creating it (mode 0600) when missing.
 func LoadOrCreateKey(path string) ([]byte, error) {
-	key, err := os.ReadFile(path)
+	key, err := os.ReadFile(path) //nolint:gosec // path comes from server configuration, not from requests
 	if err == nil {
 		if len(key) != 32 {
 			return nil, fmt.Errorf("key file %s must be exactly 32 bytes", path)

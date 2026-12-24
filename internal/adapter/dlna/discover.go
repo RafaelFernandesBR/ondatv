@@ -202,7 +202,7 @@ func (c *Client) discoverSSDP(ctx context.Context) []string {
 			if err != nil {
 				return
 			}
-			defer conn.Close()
+			defer func() { _ = conn.Close() }()
 
 			deadline := time.Now().Add(c.ssdpTimeout)
 			if dl, ok := ctx.Deadline(); ok && dl.Before(deadline) {

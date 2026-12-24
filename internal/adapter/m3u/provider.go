@@ -87,11 +87,11 @@ func (p *Provider) scan(ctx context.Context, fn func(Entry) bool) error {
 	if err != nil {
 		return err
 	}
-	f, err := os.Open(path)
+	f, err := os.Open(path) //nolint:gosec // path is the provider's own cache file, never user input
 	if err != nil {
 		return fmt.Errorf("open cached playlist: %w", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	return Parse(f, fn)
 }
 
@@ -126,7 +126,7 @@ func (p *Provider) downloadFile(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("%w: download playlist: %s", domain.ErrUpstream, redact(err))
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("%w: playlist answered HTTP %d", domain.ErrUpstream, resp.StatusCode)
 	}
@@ -134,7 +134,7 @@ func (p *Provider) downloadFile(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("create temp file: %w", err)
 	}
-	defer os.Remove(tmp.Name())
+	defer func() { _ = os.Remove(tmp.Name()) }()
 	if _, err := io.Copy(tmp, resp.Body); err != nil {
 		tmp.Close()
 		return "", fmt.Errorf("%w: download playlist: %s", domain.ErrUpstream, redact(err))

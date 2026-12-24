@@ -12,7 +12,7 @@ import (
 type memStore struct{ data map[string]domain.Playlist }
 
 func (m *memStore) List(context.Context) ([]domain.Playlist, error) {
-	var out []domain.Playlist
+	out := make([]domain.Playlist, 0, len(m.data))
 	for _, p := range m.data {
 		out = append(out, p)
 	}

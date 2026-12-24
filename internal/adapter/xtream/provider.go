@@ -4,6 +4,7 @@ package xtream
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -175,7 +176,8 @@ func (p *Provider) call(ctx context.Context, action string, extra url.Values, ou
 
 // errReason drops the request URL (it carries the password) from net errors.
 func errReason(err error) string {
-	if ue, ok := err.(*url.Error); ok {
+	var ue *url.Error
+	if errors.As(err, &ue) {
 		return ue.Err.Error()
 	}
 	return "request failed"

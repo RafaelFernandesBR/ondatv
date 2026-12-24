@@ -62,7 +62,7 @@ func (p *Playlist) Validate() error {
 	case KindM3U:
 		u, err := parseHTTPURL(p.URL)
 		if err != nil {
-			return fmt.Errorf("%w: url: %v", ErrInvalid, err)
+			return fmt.Errorf("%w: url: %w", ErrInvalid, err)
 		}
 		p.URL = u.String()
 	case KindXtream:

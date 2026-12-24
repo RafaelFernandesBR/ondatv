@@ -112,7 +112,7 @@ func (s *TVStore) write(all []domain.TV) error {
 	if err != nil {
 		return fmt.Errorf("create temp file: %w", err)
 	}
-	defer os.Remove(tmp.Name())
+	defer func() { _ = os.Remove(tmp.Name()) }()
 	if err := tmp.Chmod(0o600); err != nil && !errors.Is(err, os.ErrPermission) {
 		_ = tmp.Close()
 		return fmt.Errorf("chmod temp file: %w", err)

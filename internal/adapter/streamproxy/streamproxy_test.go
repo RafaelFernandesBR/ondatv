@@ -184,7 +184,7 @@ func TestHandlerSupportsHEADWithRealHeadersAndDLNAHeader(t *testing.T) {
 		t.Fatal(err)
 	}
 	body2, _ := io.ReadAll(resp2.Body)
-	resp2.Body.Close()
+	_ = resp2.Body.Close()
 	if resp2.StatusCode != http.StatusOK || len(body2) != 0 || resp2.Header.Get("Content-Type") != "application/vnd.apple.mpegurl" || resp2.Header.Get("Content-Length") == "0" {
 		t.Errorf("live HEAD = status:%d bodyLen:%d ct:%q cl:%q", resp2.StatusCode, len(body2), resp2.Header.Get("Content-Type"), resp2.Header.Get("Content-Length"))
 	}

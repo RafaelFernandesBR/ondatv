@@ -32,11 +32,11 @@ func (t *TV) Validate() error {
 		return fmt.Errorf("%w: tv host is required", ErrInvalid)
 	}
 	if _, err := parseHTTPURL(t.AVTransportURL); err != nil {
-		return fmt.Errorf("%w: avTransportUrl: %v", ErrInvalid, err)
+		return fmt.Errorf("%w: avTransportUrl: %w", ErrInvalid, err)
 	}
 	if t.RenderingControlURL != "" {
 		if _, err := parseHTTPURL(t.RenderingControlURL); err != nil {
-			return fmt.Errorf("%w: renderingControlUrl: %v", ErrInvalid, err)
+			return fmt.Errorf("%w: renderingControlUrl: %w", ErrInvalid, err)
 		}
 	}
 	return nil

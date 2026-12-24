@@ -22,7 +22,7 @@ func newPanel(t *testing.T) *Provider {
 		switch q.Get("action") {
 		case "get_live_categories":
 			// category_id as number and as string, both seen in the wild
-			_, _ = w.Write([]byte(`[{"category_id":1,"category_name":"Esportes"},{"category_id":"2","category_name":"Filmes"}]`))
+			_, _ = w.Write([]byte(`[{"category_id":1,"category_name":"Noticias"},{"category_id":"2","category_name":"Filmes"}]`))
 		case "get_live_streams":
 			_, _ = w.Write([]byte(`[{"stream_id":10,"name":"Canal A","stream_icon":"http://i/a.png","category_id":"1"}]`))
 		case "get_vod_streams":

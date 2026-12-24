@@ -3,6 +3,7 @@ package streamproxy
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -104,7 +105,7 @@ func (h *Handler) fetch(r *http.Request, target string) (*http.Response, bool, e
 			if resp.Request != nil && resp.Request.URL != nil {
 				edgeHost = resp.Request.URL.Hostname()
 			}
-			resp.Body.Close()
+			_ = resp.Body.Close()
 		}
 		cause := classifyFailure(err, status)
 		h.log.Debug("retrying stream upstream", "reason", cause, "status", status, "host", edgeHost, "attempt", attempt+1, "in", delay)
@@ -148,7 +149,7 @@ func (h *Handler) fetchOnce(r *http.Request, target string) (resp *http.Response
 	resp, err = h.get(r, start)
 	if reused && r.Context().Err() == nil && (err != nil || resp.StatusCode >= http.StatusBadRequest) {
 		if resp != nil {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 		}
 		h.redirects.drop(target)
 		reused = false
@@ -307,7 +308,8 @@ func redirectChain(resp *http.Response) string {
 
 // reason strips the URL (it may hold credentials) from transport errors.
 func reason(err error) string {
-	if ue, ok := err.(*url.Error); ok {
+	var ue *url.Error
+	if errors.As(err, &ue) {
 		return ue.Err.Error()
 	}
 	return "request failed"
