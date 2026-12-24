@@ -156,7 +156,7 @@ func (p *Provider) call(ctx context.Context, action string, extra url.Values, ou
 	q.Set("action", action)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.pl.Host+"/player_api.php?"+q.Encode(), nil)
 	if err != nil {
-		return fmt.Errorf("%w: %v", domain.ErrInvalid, err)
+		return fmt.Errorf("%w: %w", domain.ErrInvalid, err)
 	}
 	req.Header.Set("User-Agent", httpclient.UserAgent)
 	resp, err := p.client.Do(req)

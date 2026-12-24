@@ -28,7 +28,7 @@ func (c *Client) Play(ctx context.Context, tv domain.TV, streamURL, title, mimeT
 		escapeXML(streamURL), escapeXML(didl),
 	)
 	if _, err := c.soap(ctx, tv.AVTransportURL, avTransportURN, "SetAVTransportURI", body); err != nil {
-		return fmt.Errorf("%w: set tv stream: %v", domain.ErrUpstream, err)
+		return fmt.Errorf("%w: set tv stream: %w", domain.ErrUpstream, err)
 	}
 	if _, err := c.soap(ctx, tv.AVTransportURL, avTransportURN, "Play", "<InstanceID>0</InstanceID><Speed>1</Speed>"); err != nil {
 		// Some TVs (notably Samsung Tizen when switching channels) automatically
@@ -43,7 +43,7 @@ func (c *Client) Play(ctx context.Context, tv domain.TV, streamURL, title, mimeT
 				}
 			}
 		}
-		return fmt.Errorf("%w: start tv playback: %v", domain.ErrUpstream, err)
+		return fmt.Errorf("%w: start tv playback: %w", domain.ErrUpstream, err)
 	}
 	return nil
 }
@@ -51,7 +51,7 @@ func (c *Client) Play(ctx context.Context, tv domain.TV, streamURL, title, mimeT
 // Pause pauses current playback on the TV.
 func (c *Client) Pause(ctx context.Context, tv domain.TV) error {
 	if _, err := c.soap(ctx, tv.AVTransportURL, avTransportURN, "Pause", "<InstanceID>0</InstanceID>"); err != nil {
-		return fmt.Errorf("%w: pause tv: %v", domain.ErrUpstream, err)
+		return fmt.Errorf("%w: pause tv: %w", domain.ErrUpstream, err)
 	}
 	return nil
 }
@@ -59,7 +59,7 @@ func (c *Client) Pause(ctx context.Context, tv domain.TV) error {
 // Resume resumes paused playback on the TV.
 func (c *Client) Resume(ctx context.Context, tv domain.TV) error {
 	if _, err := c.soap(ctx, tv.AVTransportURL, avTransportURN, "Play", "<InstanceID>0</InstanceID><Speed>1</Speed>"); err != nil {
-		return fmt.Errorf("%w: resume tv: %v", domain.ErrUpstream, err)
+		return fmt.Errorf("%w: resume tv: %w", domain.ErrUpstream, err)
 	}
 	return nil
 }
@@ -67,7 +67,7 @@ func (c *Client) Resume(ctx context.Context, tv domain.TV) error {
 // Stop stops playback on the TV.
 func (c *Client) Stop(ctx context.Context, tv domain.TV) error {
 	if _, err := c.soap(ctx, tv.AVTransportURL, avTransportURN, "Stop", "<InstanceID>0</InstanceID>"); err != nil {
-		return fmt.Errorf("%w: stop tv: %v", domain.ErrUpstream, err)
+		return fmt.Errorf("%w: stop tv: %w", domain.ErrUpstream, err)
 	}
 	return nil
 }
@@ -76,7 +76,7 @@ func (c *Client) Stop(ctx context.Context, tv domain.TV) error {
 func (c *Client) Status(ctx context.Context, tv domain.TV) (domain.TVStatus, error) {
 	raw, err := c.soap(ctx, tv.AVTransportURL, avTransportURN, "GetTransportInfo", "<InstanceID>0</InstanceID>")
 	if err != nil {
-		return domain.TVStatus{}, fmt.Errorf("%w: tv status: %v", domain.ErrUpstream, err)
+		return domain.TVStatus{}, fmt.Errorf("%w: tv status: %w", domain.ErrUpstream, err)
 	}
 	st := domain.TVStatus{
 		State: extractTag(raw, "CurrentTransportState"),
@@ -107,7 +107,7 @@ func (c *Client) SetVolume(ctx context.Context, tv domain.TV, volume int) error 
 	volume = min(max(volume, 0), 100)
 	body := fmt.Sprintf("<InstanceID>0</InstanceID><Channel>Master</Channel><DesiredVolume>%d</DesiredVolume>", volume)
 	if _, err := c.soap(ctx, tv.RenderingControlURL, renderingControlURN, "SetVolume", body); err != nil {
-		return fmt.Errorf("%w: set tv volume: %v", domain.ErrUpstream, err)
+		return fmt.Errorf("%w: set tv volume: %w", domain.ErrUpstream, err)
 	}
 	return nil
 }
@@ -123,7 +123,7 @@ func (c *Client) SetMute(ctx context.Context, tv domain.TV, muted bool) error {
 	}
 	body := fmt.Sprintf("<InstanceID>0</InstanceID><Channel>Master</Channel><DesiredMute>%d</DesiredMute>", val)
 	if _, err := c.soap(ctx, tv.RenderingControlURL, renderingControlURN, "SetMute", body); err != nil {
-		return fmt.Errorf("%w: set tv mute: %v", domain.ErrUpstream, err)
+		return fmt.Errorf("%w: set tv mute: %w", domain.ErrUpstream, err)
 	}
 	return nil
 }

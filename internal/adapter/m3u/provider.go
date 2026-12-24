@@ -119,7 +119,7 @@ func (p *Provider) downloadFile(ctx context.Context) (string, error) {
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.pl.URL, nil)
 	if err != nil {
-		return "", fmt.Errorf("%w: %v", domain.ErrInvalid, err)
+		return "", fmt.Errorf("%w: %w", domain.ErrInvalid, err)
 	}
 	req.Header.Set("User-Agent", httpclient.UserAgent)
 	resp, err := p.client.Do(req)

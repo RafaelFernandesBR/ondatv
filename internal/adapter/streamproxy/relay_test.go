@@ -26,7 +26,7 @@ func TestRelayHEADHeaders(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("HEAD status = %d", resp.StatusCode)
 	}
@@ -90,7 +90,7 @@ func TestRelayHLSSurvivesEdge404Rotation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	want := append(append([]byte(nil), pkt1...), pkt2...)
 	got := make([]byte, len(want))
@@ -150,7 +150,7 @@ func TestRelayMPEGTSRecoversFromStall(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	got := make([]byte, tsPacketSize*2)
 	if _, err := io.ReadFull(resp.Body, got); err != nil {

@@ -278,7 +278,7 @@ func (h *RelayHandler) runOnce(
 	}
 
 	// Continuous MPEG-TS upstream.
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	h.diag.UpdateRelay(sessionID, func(s *RelaySession) { s.Mode = "mpegts" })
 	return h.copyWithStall(ctx, sessionID, resp.Body, br, ring, lastGood, needSync, outageStart, attempt)
 }

@@ -103,7 +103,7 @@ func TestHandlerRewritesPlaylistAfterRedirectAndForwardsRange(t *testing.T) {
 		t.Fatal(err)
 	}
 	body, _ := io.ReadAll(resp.Body)
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	lines := strings.Split(strings.TrimSpace(string(body)), "\n")
 	segPath := lines[len(lines)-1]
 	if !strings.HasPrefix(segPath, PathPrefix) {
@@ -121,14 +121,14 @@ func TestHandlerRewritesPlaylistAfterRedirectAndForwardsRange(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusPartialContent || resp.Header.Get("Content-Range") != "bytes 0-3/10" || gotRange != "bytes=0-3" {
 		t.Errorf("range not forwarded: status=%d cr=%q upstreamRange=%q", resp.StatusCode, resp.Header.Get("Content-Range"), gotRange)
 	}
 
 	// Garbage token is rejected.
 	resp, _ = http.Get(proxy.URL + "/stream/garbage")
-	resp.Body.Close()
+	_ = resp.Body.Close()
 	if resp.StatusCode != http.StatusForbidden {
 		t.Errorf("bad token status = %d, want 403", resp.StatusCode)
 	}
@@ -169,7 +169,7 @@ func TestHandlerSupportsHEADWithRealHeadersAndDLNAHeader(t *testing.T) {
 		t.Fatal(err)
 	}
 	body, _ := io.ReadAll(resp.Body)
-	resp.Body.Close()
+	_ = resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK || len(body) != 0 {
 		t.Fatalf("HEAD movie status=%d bodyLen=%d", resp.StatusCode, len(body))

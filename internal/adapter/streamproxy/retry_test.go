@@ -108,7 +108,7 @@ func TestStopsRetryingWhenViewerLeaves(t *testing.T) {
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, proxy.URL+s.SealURL(up.URL+"/x.m3u8"), nil)
 	start := time.Now()
 	if resp, err := http.DefaultClient.Do(req); err == nil {
-		resp.Body.Close()
+		_ = resp.Body.Close()
 	}
 	if time.Since(start) > 2*time.Second {
 		t.Error("request did not end when the viewer left")
