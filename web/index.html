@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catálogo — IPTV Web</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main-content">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="header-bar">
+      <h1><a href="index.html">IPTV Web</a></h1>
+      <nav class="site-nav" aria-label="Principal">
+        <ul>
+          <li><a href="index.html" aria-current="page">Catálogo</a></li>
+          <li><a href="lists.html">Listas</a></li>
+          <li><a href="settings.html">Configurações</a></li>
+        </ul>
+      </nav>
+    </div>
+    <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+  </header>
+
+  <main id="main-content">
+    <section id="no-playlists" class="empty-state" hidden aria-labelledby="empty-heading">
+      <h2 id="empty-heading">Nenhuma lista cadastrada</h2>
+      <p>Adicione uma lista M3U ou Xtream para começar a navegar nos canais e filmes.</p>
+      <a class="btn-link btn-primary" href="lists.html">Adicionar lista</a>
+    </section>
+
+    <section id="catalog-section" hidden aria-labelledby="browse-heading">
+      <h2 id="browse-heading">Catálogo</h2>
+
+      <div class="row">
+        <div class="field">
+          <label for="playlist">Lista ativa</label>
+          <select id="playlist"></select>
+        </div>
+        <a class="btn-link" href="lists.html">Gerenciar listas</a>
+      </div>
+
+      <fieldset>
+        <legend>Tipo de conteúdo</legend>
+        <label><input type="radio" name="kind" value="live" checked> Ao vivo</label>
+        <label><input type="radio" name="kind" value="movie"> Filmes</label>
+      </fieldset>
+
+      <form id="browse-form" class="row">
+        <div class="field">
+          <label for="category">Categoria</label>
+          <select id="category"></select>
+        </div>
+        <div class="field">
+          <label for="search">Buscar pelo nome</label>
+          <input id="search" type="search" autocomplete="off" placeholder="Digite parte do nome">
+        </div>
+        <button type="submit" class="btn-primary">Mostrar</button>
+      </form>
+
+      <h3 id="results-heading" tabindex="-1">Resultados</h3>
+      <ul id="results" aria-labelledby="results-heading"></ul>
+      <button type="button" id="more" hidden>Carregar mais</button>
+    </section>
+  </main>
+
+  <script src="common.js"></script>
+  <script src="catalog.js"></script>
+</body>
+</html>

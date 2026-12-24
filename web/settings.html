@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Configurações — IPTV Web</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main-content">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="header-bar">
+      <h1><a href="index.html">IPTV Web</a></h1>
+      <nav class="site-nav" aria-label="Principal">
+        <ul>
+          <li><a href="index.html">Catálogo</a></li>
+          <li><a href="lists.html">Listas</a></li>
+          <li><a href="settings.html" aria-current="page">Configurações</a></li>
+        </ul>
+      </nav>
+    </div>
+    <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+  </header>
+
+  <main id="main-content">
+    <section aria-labelledby="tvs-heading">
+      <h2 id="tvs-heading">TVs na rede (DLNA)</h2>
+      <p class="hint">Cadastre Smart TVs compatíveis com DLNA na sua rede local para escolhê-las na página do Player.</p>
+
+      <div class="row">
+        <button type="button" id="tv-discover-btn" class="btn-primary">Buscar TVs na rede</button>
+        <button type="button" id="tv-add-btn" aria-expanded="false" aria-controls="tv-form">Adicionar TV por IP</button>
+      </div>
+
+      <form id="tv-form" hidden>
+        <h3>Adicionar TV por IP</h3>
+        <p id="tv-form-hint" class="hint">Informe o IP da TV na rede local (por exemplo 192.168.1.12) ou o endereço DLNA completo.</p>
+        <label for="tv-address">IP ou endereço da TV</label>
+        <input id="tv-address" name="address" required autocomplete="off" placeholder="192.168.1.12" aria-describedby="tv-form-hint">
+        <div class="row player-actions">
+          <button type="submit" class="btn-primary">Salvar TV</button>
+          <button type="button" id="tv-cancel-btn">Cancelar</button>
+        </div>
+      </form>
+
+      <p id="empty-tvs" class="hint" hidden>Nenhuma TV cadastrada. Use "Buscar TVs na rede" ou "Adicionar TV por IP".</p>
+      <ul id="tv-list" class="card-list" aria-labelledby="tvs-heading"></ul>
+    </section>
+
+    <section aria-labelledby="prefs-heading">
+      <h2 id="prefs-heading">Preferências de reprodução</h2>
+      <div class="panel">
+        <label for="default-target">Destino padrão ao abrir um conteúdo</label>
+        <select id="default-target">
+          <option value="">Este navegador</option>
+        </select>
+        <p class="hint">Você também pode trocar o destino a qualquer momento na página do Player.</p>
+      </div>
+    </section>
+
+    <details id="diag-details" class="diag-section">
+      <summary>Diagnóstico do servidor</summary>
+      <div class="row player-actions">
+        <button type="button" id="diag-refresh-btn">Atualizar diagnóstico</button>
+      </div>
+      <div id="diag-content">
+        <p class="hint">Expanda ou clique em "Atualizar diagnóstico" para consultar o servidor.</p>
+      </div>
+    </details>
+  </main>
+
+  <script src="common.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+services:
+  ondatv:
+    build: .
+    container_name: ondatv
+    user: "${IPTV_UID:-1000}:${IPTV_GID:-1000}"
+    # No modo padrão (bridge), TVs Samsung são descobertas automaticamente e o
+    # cadastro por IP funciona para qualquer TV DLNA. Se quiser descoberta
+    # SSDP multicast para outras marcas no Linux/Raspberry Pi, troque `ports`
+    # por `network_mode: host` e defina `IPTV_ADDR=:${IPTV_PORT:-8088}`.
+    ports:
+      - "${IPTV_PORT:-8088}:8088"
+    environment:
+      - TZ=${TZ:-America/Sao_Paulo}
+      - IPTV_AUTH_USER=${IPTV_AUTH_USER:-}
+      - IPTV_AUTH_PASS=${IPTV_AUTH_PASS:-}
+      - IPTV_PUBLIC_URL=${IPTV_PUBLIC_URL:-}
+      - IPTV_LIVE_RELAY=${IPTV_LIVE_RELAY:-true}
+      - IPTV_RELAY_BUFFER_MB=${IPTV_RELAY_BUFFER_MB:-2}
+      - IPTV_LOG_LEVEL=${IPTV_LOG_LEVEL:-info}
+      - IPTV_ALLOW_PRIVATE_UPSTREAM=${IPTV_ALLOW_PRIVATE_UPSTREAM:-false}
+    volumes:
+      - ${IPTV_DATA_PATH:-./data}:/data
+    mem_limit: 128m
+    restart: unless-stopped
