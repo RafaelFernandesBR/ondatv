@@ -68,7 +68,7 @@ func (p *Playlist) Validate() error {
 	case KindXtream:
 		u, err := parseHTTPURL(p.Host)
 		if err != nil {
-			return fmt.Errorf("%w: host: %v", ErrInvalid, err)
+			return fmt.Errorf("%w: host: %w", ErrInvalid, err)
 		}
 		p.Host = strings.TrimRight(u.String(), "/")
 		p.Username = strings.TrimSpace(p.Username)

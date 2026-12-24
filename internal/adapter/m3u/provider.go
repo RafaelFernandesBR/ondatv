@@ -136,7 +136,7 @@ func (p *Provider) downloadFile(ctx context.Context) (string, error) {
 	}
 	defer func() { _ = os.Remove(tmp.Name()) }()
 	if _, err := io.Copy(tmp, resp.Body); err != nil {
-		tmp.Close()
+		_ = tmp.Close()
 		return "", fmt.Errorf("%w: download playlist: %s", domain.ErrUpstream, redact(err))
 	}
 	if err := tmp.Close(); err != nil {

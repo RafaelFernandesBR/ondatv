@@ -51,7 +51,7 @@ func (c *Client) Inspect(ctx context.Context, address string) (domain.TV, error)
 		}
 		tv, err := c.fetchDescription(ctx, u.String())
 		if err != nil {
-			return domain.TV{}, fmt.Errorf("%w: não foi possível ler a TV em %s (%v)", domain.ErrUpstream, u.Host, err)
+			return domain.TV{}, fmt.Errorf("%w: não foi possível ler a TV em %s (%w)", domain.ErrUpstream, u.Host, err)
 		}
 		return tv, nil
 	}
@@ -82,7 +82,7 @@ func (c *Client) Inspect(ctx context.Context, address string) (domain.TV, error)
 		}
 		lastErr = err
 	}
-	return domain.TV{}, fmt.Errorf("%w: nenhuma TV DLNA encontrada em %s (%v)", domain.ErrUpstream, raw, lastErr)
+	return domain.TV{}, fmt.Errorf("%w: nenhuma TV DLNA encontrada em %s (%w)", domain.ErrUpstream, raw, lastErr)
 }
 
 func (c *Client) validateHost(host string) error {
@@ -379,7 +379,7 @@ func (c *Client) fetchDescription(ctx context.Context, location string) (domain.
 	if err != nil {
 		return domain.TV{}, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return domain.TV{}, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}

@@ -163,7 +163,7 @@ func (p *Provider) call(ctx context.Context, action string, extra url.Values, ou
 	if err != nil {
 		return fmt.Errorf("%w: panel unreachable (%s)", domain.ErrUpstream, errReason(err))
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("%w: panel answered HTTP %d", domain.ErrUpstream, resp.StatusCode)
 	}

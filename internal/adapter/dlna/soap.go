@@ -146,7 +146,7 @@ func (c *Client) soap(ctx context.Context, endpoint, serviceURN, action, innerXM
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxXMLBytes))
 	if err != nil {
