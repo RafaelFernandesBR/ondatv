@@ -53,6 +53,7 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("POST /api/playlists/{id}/refresh", s.refreshPlaylist)
 	mux.HandleFunc("GET /api/playlists/{id}/categories", s.categories)
 	mux.HandleFunc("GET /api/playlists/{id}/items", s.items)
+	mux.HandleFunc("GET /api/playlists/{id}/series/{seriesId}", s.seriesInfo)
 	mux.HandleFunc("POST /api/playlists/{id}/play", s.play)
 	if d.Cast != nil {
 		mux.HandleFunc("GET /api/tvs", s.listTVs)
@@ -206,6 +207,23 @@ func (s *server) items(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, page)
 }
 
+func (s *server) seriesInfo(w http.ResponseWriter, r *http.Request) {
+	details, err := s.d.Service.SeriesInfo(r.Context(), r.PathValue("id"), r.PathValue("seriesId"))
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if details.Seasons == nil {
+		details.Seasons = []domain.Season{}
+	}
+	for i := range details.Seasons {
+		if details.Seasons[i].Episodes == nil {
+			details.Seasons[i].Episodes = []domain.Episode{}
+		}
+	}
+	writeJSON(w, http.StatusOK, details)
+}
+
 type playRequest struct {
 	Kind domain.ContentKind `json:"kind"`
 	Item string             `json:"item"`
@@ -223,8 +241,16 @@ func (s *server) play(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"url": s.d.Sealer.SealURL(st.URL),
-		"hls": req.Kind == domain.Live,
+		"hls": req.Kind == domain.Live || isHLSURL(st.URL),
 	})
+}
+
+func isHLSURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	return strings.HasSuffix(strings.ToLower(u.Path), ".m3u8")
 }
 
 // ---- TV casting (DLNA) ----

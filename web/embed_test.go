@@ -11,12 +11,14 @@ import (
 func TestEmbeddedMultiPageAssets(t *testing.T) {
 	expected := []string{
 		"index.html",
+		"series.html",
 		"player.html",
 		"lists.html",
 		"settings.html",
 		"style.css",
 		"common.js",
 		"catalog.js",
+		"series.js",
 		"player.js",
 		"lists.js",
 		"settings.js",
@@ -43,6 +45,9 @@ func TestPagesSeparationAndPlayerExclusivity(t *testing.T) {
 		t.Fatal(err)
 	}
 	indexStr := string(indexHTML)
+	if !strings.Contains(indexStr, `value="series"`) {
+		t.Errorf("index.html missing series content kind radio")
+	}
 	if strings.Contains(indexStr, "<video") {
 		t.Errorf("index.html should not contain <video> player")
 	}
@@ -53,6 +58,26 @@ func TestPagesSeparationAndPlayerExclusivity(t *testing.T) {
 		t.Errorf("index.html should not contain playlist creation form")
 	}
 
+	seriesHTML, err := fs.ReadFile(FS, "series.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seriesStr := string(seriesHTML)
+	if strings.Contains(seriesStr, "<video") {
+		t.Errorf("series.html should not contain <video> player")
+	}
+	if strings.Contains(seriesStr, "tv-controls") || strings.Contains(seriesStr, "tv-target") {
+		t.Errorf("series.html should not contain TV selection or controls")
+	}
+	if strings.Contains(seriesStr, "playlist-form") {
+		t.Errorf("series.html should not contain playlist creation form")
+	}
+	for _, id := range []string{`id="back-link"`, `id="series-title"`, `id="season"`, `id="episodes"`} {
+		if !strings.Contains(seriesStr, id) {
+			t.Errorf("series.html missing %s", id)
+		}
+	}
+
 	playerHTML, err := fs.ReadFile(FS, "player.html")
 	if err != nil {
 		t.Fatal(err)
@@ -61,9 +86,19 @@ func TestPagesSeparationAndPlayerExclusivity(t *testing.T) {
 	if strings.Contains(playerStr, "send-tv-btn") {
 		t.Errorf("player.html must not contain legacy send-tv-btn")
 	}
-	for _, id := range []string{`id="tv-target"`, `id="web-player-panel"`, `id="tv-player-panel"`, `id="tv-controls"`} {
+	for _, id := range []string{`id="tv-target"`, `id="web-player-panel"`, `id="tv-player-panel"`, `id="tv-controls"`, `id="episode-nav"`, `id="prev-ep-link"`, `id="next-ep-link"`} {
 		if !strings.Contains(playerStr, id) {
 			t.Errorf("player.html missing %s", id)
+		}
+	}
+
+	for _, jsFile := range []string{"common.js", "catalog.js", "series.js", "player.js"} {
+		src, err := fs.ReadFile(FS, jsFile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(src), "innerHTML") {
+			t.Errorf("%s must not use innerHTML", jsFile)
 		}
 	}
 
@@ -78,7 +113,7 @@ func TestPagesSeparationAndPlayerExclusivity(t *testing.T) {
 
 func TestFileServerServesAllPages(t *testing.T) {
 	h := http.FileServerFS(FS)
-	for _, path := range []string{"/", "/player.html", "/lists.html", "/settings.html", "/style.css", "/common.js", "/catalog.js", "/player.js", "/lists.js", "/settings.js"} {
+	for _, path := range []string{"/", "/series.html", "/player.html", "/lists.html", "/settings.html", "/style.css", "/common.js", "/catalog.js", "/series.js", "/player.js", "/lists.js", "/settings.js"} {
 		req := httptest.NewRequest("GET", path, nil)
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)

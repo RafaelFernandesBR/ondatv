@@ -1,7 +1,7 @@
 "use strict";
 
 (function initCatalog() {
-  const { $, STORAGE, announce, api, remember, recall, saveSession, loadSession, clearSession } = window.IPTV;
+  const { $, STORAGE, announce, api, remember, recall, saveSession, loadSession, clearSession, safeImageURL } = window.IPTV;
 
   const el = {
     noPlaylists: $("no-playlists"),
@@ -85,7 +85,7 @@
   }
 
   function setKindRadio(kind) {
-    state.kind = kind === "movie" ? "movie" : "live";
+    state.kind = (kind === "movie" || kind === "series") ? kind : "live";
     document.querySelectorAll('input[name="kind"]').forEach((r) => {
       r.checked = r.value === state.kind;
     });
@@ -99,20 +99,31 @@
       const li = document.createElement("li");
       const link = document.createElement("a");
       link.className = "result-link";
-      const qs = new URLSearchParams({
-        playlist: p.id,
-        kind: it.kind || state.kind,
-        item: it.id,
-        name: it.name,
-      });
-      link.href = `player.html?${qs.toString()}`;
+      const itemKind = it.kind || state.kind;
+      if (itemKind === "series") {
+        const qs = new URLSearchParams({
+          playlist: p.id,
+          series: it.id,
+          name: it.name,
+        });
+        link.href = `series.html?${qs.toString()}`;
+      } else {
+        const qs = new URLSearchParams({
+          playlist: p.id,
+          kind: itemKind,
+          item: it.id,
+          name: it.name,
+        });
+        link.href = `player.html?${qs.toString()}`;
+      }
       link.dataset.itemId = it.id;
 
-      if (it.logo) {
+      const logoURL = safeImageURL(it.logo);
+      if (logoURL) {
         const img = document.createElement("img");
         img.alt = ""; // item name already conveys meaning
         img.loading = "lazy";
-        img.src = it.logo;
+        img.src = logoURL;
         img.addEventListener("error", () => img.remove());
         link.append(img);
       }
@@ -145,7 +156,7 @@
 
     announce("Carregando categorias…");
     try {
-      const cats = await api(`/api/playlists/${p.id}/categories?kind=${state.kind}`);
+      const cats = await api(`/api/playlists/${encodeURIComponent(p.id)}/categories?kind=${encodeURIComponent(state.kind)}`);
       el.category.replaceChildren(
         new Option("Todas (use a busca)", ""),
         ...cats.map((c) => new Option(c.name, c.id)),
@@ -176,7 +187,7 @@
     });
     announce("Carregando…");
     try {
-      const page = await api(`/api/playlists/${p.id}/items?${params}`);
+      const page = await api(`/api/playlists/${encodeURIComponent(p.id)}/items?${params}`);
       const firstNew = renderItems(page.items);
       state.items.push(...page.items);
       state.offset += page.items.length;
@@ -265,6 +276,8 @@
   el.playlist.addEventListener("change", () => {
     remember(STORAGE.playlist, el.playlist.value);
     clearSession(STORAGE.catalogCache);
+    clearSession(STORAGE.seriesReturn);
+    clearSession(STORAGE.seriesEpisodes);
     el.search.value = "";
     syncURL(false);
     loadCategories("");
@@ -274,6 +287,8 @@
     r.addEventListener("change", () => {
       state.kind = r.value;
       clearSession(STORAGE.catalogCache);
+      clearSession(STORAGE.seriesReturn);
+      clearSession(STORAGE.seriesEpisodes);
       syncURL(false);
       loadCategories("");
     });

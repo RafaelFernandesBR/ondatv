@@ -99,6 +99,8 @@
         remember(STORAGE.playlist, p.id);
         clearSession(STORAGE.catalogCache);
         clearSession(STORAGE.catalogReturn);
+        clearSession(STORAGE.seriesReturn);
+        clearSession(STORAGE.seriesEpisodes);
         window.location.href = `index.html?playlist=${encodeURIComponent(p.id)}`;
       });
 
@@ -112,6 +114,8 @@
         try {
           await api(`/api/playlists/${p.id}/refresh`, { method: "POST" });
           clearSession(STORAGE.catalogCache);
+          clearSession(STORAGE.seriesReturn);
+          clearSession(STORAGE.seriesEpisodes);
           announce(`Lista "${p.name}" atualizada.`);
         } catch (e) {
           announce(`Não foi possível atualizar "${p.name}": ${e.message}`);
@@ -138,6 +142,8 @@
             remember(STORAGE.playlist, "");
           }
           clearSession(STORAGE.catalogCache);
+          clearSession(STORAGE.seriesReturn);
+          clearSession(STORAGE.seriesEpisodes);
           if (state.editingId === p.id) closeForm();
           await loadPlaylists(false);
           announce(`Lista "${p.name}" removida.`);

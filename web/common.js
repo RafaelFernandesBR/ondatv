@@ -8,6 +8,8 @@
     tvTarget: "tvTarget",
     catalogReturn: "iptv.catalogReturn",
     catalogCache: "iptv.catalogCache",
+    seriesReturn: "iptv.seriesReturn",
+    seriesEpisodes: "iptv.seriesEpisodes",
   };
 
   const $ = (id) => document.getElementById(id);
@@ -69,6 +71,63 @@
     return `${s}s`;
   }
 
+  function safeReturnURL(raw, page) {
+    if (typeof raw !== "string") return page;
+    if (raw !== page && !raw.startsWith(`${page}?`)) return page;
+    try {
+      const resolved = new URL(raw, window.location.href);
+      if (resolved.origin !== window.location.origin) return page;
+      if (!resolved.pathname.endsWith(`/${page}`)) return page;
+      return `${page}${resolved.search}`;
+    } catch {
+      return page;
+    }
+  }
+
+  function safeImageURL(raw) {
+    if (typeof raw !== "string" || !raw.trim()) return "";
+    try {
+      const u = new URL(raw.trim());
+      return (u.protocol === "http:" || u.protocol === "https:") ? u.href : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function formatEpisodeLabel(ep) {
+    const title = (ep && ep.title ? String(ep.title) : "").trim();
+    const num = Number(ep && ep.number) || 0;
+    if (num <= 0) return title || "Episódio";
+    const code = `E${String(num).padStart(2, "0")}`;
+    if (!title) return `Episódio ${num}`;
+    if (/\b[ST]\d{1,3}\s*E\d{1,4}\b/i.test(title) || new RegExp(`^Epis[oó]dio\\s+0*${num}\\b`, "i").test(title)) {
+      return title;
+    }
+    return `${code} — ${title}`;
+  }
+
+  function formatPlayerEpisodeTitle(seriesName, ep) {
+    const sName = String(seriesName || "").trim();
+    const label = formatEpisodeLabel(ep);
+    const rawSeason = ep && ep.season !== undefined ? Number(ep.season) : NaN;
+    const num = Number(ep && ep.number) || 0;
+    const seTag = Number.isFinite(rawSeason) && rawSeason >= 0 && num > 0
+      ? `S${String(rawSeason).padStart(2, "0")}E${String(num).padStart(2, "0")}`
+      : "";
+    if (!sName) return label;
+    if (label.toLowerCase().includes(sName.toLowerCase())) {
+      if (seTag && !/\b[ST]\d{1,3}\s*E\d{1,4}\b/i.test(label)) {
+        return `${sName} — ${seTag}`;
+      }
+      return label;
+    }
+    const rawTitle = (ep && ep.title ? String(ep.title) : "").trim();
+    if (seTag && !/\b[ST]\d{1,3}\s*E\d{1,4}\b/i.test(label)) {
+      return rawTitle ? `${sName} — ${seTag} — ${rawTitle}` : `${sName} — ${seTag}`;
+    }
+    return `${sName} — ${label}`;
+  }
+
   window.IPTV = {
     $,
     STORAGE,
@@ -80,5 +139,9 @@
     loadSession,
     clearSession,
     formatDuration,
+    safeReturnURL,
+    safeImageURL,
+    formatEpisodeLabel,
+    formatPlayerEpisodeTitle,
   };
 })();

@@ -30,7 +30,7 @@
 
     <section id="no-media" class="empty-state" hidden aria-labelledby="no-media-heading">
       <h2 id="no-media-heading">Nenhum conteúdo selecionado</h2>
-      <p>Escolha um canal ou filme no catálogo para iniciar a reprodução.</p>
+      <p>Escolha um canal, filme ou episódio no catálogo para iniciar a reprodução.</p>
       <a class="btn-link btn-primary" href="index.html">Ir para o catálogo</a>
     </section>
 
@@ -72,6 +72,11 @@
           <button type="button" id="tv-status-btn">Status da TV</button>
           <button type="button" id="tv-replay-btn">Reenviar para TV</button>
         </div>
+      </div>
+
+      <div id="episode-nav" class="row player-actions" hidden role="group" aria-label="Navegação de episódios">
+        <a id="prev-ep-link" class="btn-link" hidden>Episódio anterior</a>
+        <a id="next-ep-link" class="btn-link btn-primary" hidden>Próximo episódio</a>
       </div>
     </section>
   </main>

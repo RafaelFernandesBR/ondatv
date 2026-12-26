@@ -145,4 +145,25 @@ func TestCastServicePlayAndVolume(t *testing.T) {
 	if ctrl.lastURL != "http://192.168.1.17:8088/stream/tok123" || ctrl.lastMime != "video/mp4" {
 		t.Errorf("movie sent url=%q mime=%q", ctrl.lastURL, ctrl.lastMime)
 	}
+	if _, err := cast.Play(ctx, "tv1", CastInput{
+		PlaylistID: "p1", Kind: domain.Series, ItemID: "101.mkv", Title: "S01E01", BaseURL: "http://192.168.1.17:8088",
+	}); err != nil {
+		t.Fatalf("Play series episode with live relay: %v", err)
+	}
+	if ctrl.lastURL != "http://192.168.1.17:8088/stream/tok123" || ctrl.lastMime != "video/x-mkv" {
+		t.Errorf("series sent url=%q mime=%q", ctrl.lastURL, ctrl.lastMime)
+	}
+
+	// M3U series episode: opaque hash ItemID without extension infers MIME from upstream URL.
+	m3uMedia := New(plStore, stubProviderFactory{streamURL: "http://cdn.test/series/u/p/ep1.mkv"})
+	m3uCast := NewCastService(&fakeTVStore{data: map[string]domain.TV{"tv1": tv}}, ctrl, m3uMedia, stubSealer{})
+	m3uCast.SetLiveRelay(true)
+	if _, err := m3uCast.Play(ctx, "tv1", CastInput{
+		PlaylistID: "p1", Kind: domain.Series, ItemID: "a1b2c3d4e5f60708", Title: "Ep 1", BaseURL: "http://192.168.1.17:8088",
+	}); err != nil {
+		t.Fatalf("Play M3U series episode: %v", err)
+	}
+	if ctrl.lastURL != "http://192.168.1.17:8088/stream/tok123" || ctrl.lastMime != "video/x-mkv" {
+		t.Errorf("M3U series sent url=%q mime=%q", ctrl.lastURL, ctrl.lastMime)
+	}
 }

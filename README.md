@@ -10,7 +10,7 @@ Gerenciador e player web, leve, para listas IPTV (M3U e Xtream Codes). Feito par
 ## Recursos
 
 - Várias listas: link M3U, ou servidor + usuário + senha (Xtream). Colar um link `get.php?username=…&password=…` já é detectado como Xtream.
-- Ao vivo e filmes, com categorias, busca e "carregar mais" (sem rolagem infinita).
+- Ao vivo, filmes e séries (com temporadas e episódios), com categorias, busca e "carregar mais" (sem rolagem infinita).
 - Reprodução no navegador (HLS via hls.js) ou envio direto para Smart TVs compatíveis com **DLNA/UPnP** (como Samsung Tizen) na rede local. O Pi só repassa os dados, **não transcodifica**.
 - Proxy embutido: o navegador nunca vê a URL do provedor nem a sua senha, e não há erro de CORS ou conteúdo misto.
 - Interface pensada para leitor de tela: HTML semântico, região de avisos `aria-live`, foco gerenciado.
@@ -62,7 +62,7 @@ Arquitetura em camadas: `transport/httpapi → service → domain ← adapters` 
 ## Limitações
 
 - Sem transcodificação: MKV, HEVC ou áudio AC3/EAC3 podem não tocar no navegador.
-- Séries e guia de programação (EPG) ainda não estão disponíveis.
+- Guia de programação (EPG) ainda não está disponível.
 
 ## Licença
 

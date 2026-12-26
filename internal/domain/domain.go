@@ -3,10 +3,12 @@
 package domain
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 )
 
@@ -116,6 +118,77 @@ type Stream struct {
 	URL string
 }
 
+// SeriesDetails holds metadata and seasons/episodes for one series.
+type SeriesDetails struct {
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Logo        string   `json:"logo,omitempty"`
+	Plot        string   `json:"plot,omitempty"`
+	Genre       string   `json:"genre,omitempty"`
+	ReleaseDate string   `json:"releaseDate,omitempty"`
+	Rating      string   `json:"rating,omitempty"`
+	Seasons     []Season `json:"seasons"`
+}
+
+// Season groups episodes of a series.
+type Season struct {
+	Number   int       `json:"number"`
+	Name     string    `json:"name"`
+	Overview string    `json:"overview,omitempty"`
+	Logo     string    `json:"logo,omitempty"`
+	Episodes []Episode `json:"episodes"`
+}
+
+// Episode is one playable video inside a series season.
+type Episode struct {
+	ID       string `json:"id"`
+	Number   int    `json:"number"`
+	Season   int    `json:"season"`
+	Title    string `json:"title"`
+	Plot     string `json:"plot,omitempty"`
+	Duration string `json:"duration,omitempty"`
+	Logo     string `json:"logo,omitempty"`
+}
+
+// ValidItemID reports whether id is a safe opaque catalog identifier (alphanumeric
+// start followed by ASCII letters, digits, '.', '_' or '-', without ".." or trailing '.').
+func ValidItemID(id string) bool {
+	if id == "" || len(id) > 256 || strings.Contains(id, "..") || id[len(id)-1] == '.' {
+		return false
+	}
+	for i := 0; i < len(id); i++ {
+		c := id[i]
+		isAlphaNum := (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+		if i == 0 {
+			if !isAlphaNum {
+				return false
+			}
+			continue
+		}
+		if !isAlphaNum && c != '.' && c != '_' && c != '-' {
+			return false
+		}
+	}
+	return true
+}
+
+// SortEpisodes sorts episodes in ascending order by positive episode number,
+// placing unnumbered episodes (Number <= 0) at the end while preserving relative order.
+func SortEpisodes(eps []Episode) {
+	slices.SortStableFunc(eps, func(a, b Episode) int {
+		switch {
+		case a.Number > 0 && b.Number > 0:
+			return cmp.Compare(a.Number, b.Number)
+		case a.Number > 0:
+			return -1
+		case b.Number > 0:
+			return 1
+		default:
+			return 0
+		}
+	})
+}
+
 // PlaylistStore persists playlists.
 type PlaylistStore interface {
 	List(ctx context.Context) ([]Playlist, error)
@@ -130,6 +203,12 @@ type Provider interface {
 	// Items lists items of a kind; an empty categoryID means every category.
 	Items(ctx context.Context, kind ContentKind, categoryID string) ([]Item, error)
 	Stream(ctx context.Context, kind ContentKind, itemID string) (Stream, error)
+}
+
+// SeriesProvider is optionally implemented by providers that expose
+// seasons and episodes for series items.
+type SeriesProvider interface {
+	SeriesInfo(ctx context.Context, seriesID string) (SeriesDetails, error)
 }
 
 // ProviderFactory builds the Provider that matches a playlist.

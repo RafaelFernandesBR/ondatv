@@ -110,6 +110,9 @@ func TestBasicAuth(t *testing.T) {
 	if rec := do(h, "GET", "/api/diagnostics", "", nil); rec.Code != http.StatusUnauthorized {
 		t.Errorf("diagnostics must require basic auth, got %d", rec.Code)
 	}
+	if rec := do(h, "GET", "/api/playlists/p1/series/42", "", nil); rec.Code != http.StatusUnauthorized {
+		t.Errorf("series endpoint must require basic auth, got %d", rec.Code)
+	}
 	req := httptest.NewRequest("GET", "/", nil)
 	req.SetBasicAuth("me", "pw")
 	rec := httptest.NewRecorder()
@@ -178,8 +181,37 @@ func (okProv) Categories(context.Context, domain.ContentKind) ([]domain.Category
 func (okProv) Items(context.Context, domain.ContentKind, string) ([]domain.Item, error) {
 	return nil, nil
 }
-func (okProv) Stream(context.Context, domain.ContentKind, string) (domain.Stream, error) {
+func (okProv) Stream(_ context.Context, kind domain.ContentKind, id string) (domain.Stream, error) {
+	if kind == domain.Series {
+		if strings.HasSuffix(id, ".m3u8") {
+			return domain.Stream{URL: "http://panel.test/series/u/p/" + id}, nil
+		}
+		return domain.Stream{URL: "http://panel.test/series/u/p/" + id}, nil
+	}
 	return domain.Stream{URL: "http://panel.test/live/u/p/1.m3u8"}, nil
+}
+
+func (okProv) SeriesInfo(_ context.Context, seriesID string) (domain.SeriesDetails, error) {
+	switch seriesID {
+	case "42":
+		return domain.SeriesDetails{
+			ID:   "42",
+			Name: "Serie Teste",
+			Seasons: []domain.Season{
+				{
+					Number: 1,
+					Name:   "Temporada 1",
+					Episodes: []domain.Episode{
+						{ID: "101.mp4", Number: 1, Season: 1, Title: "Piloto"},
+					},
+				},
+			},
+		}, nil
+	case "empty":
+		return domain.SeriesDetails{ID: "empty", Name: "Sem Eps"}, nil
+	default:
+		return domain.SeriesDetails{}, domain.ErrNotFound
+	}
 }
 
 func TestTVEndpoints(t *testing.T) {
@@ -227,6 +259,67 @@ func TestTVEndpoints(t *testing.T) {
 	}
 }
 
+func TestSeriesEndpoints(t *testing.T) {
+	plStore := &memStore{data: map[string]domain.Playlist{
+		"p1": {ID: "p1", Name: "Br", Kind: domain.KindXtream, Host: "http://panel.test", Username: "u", Password: "p"},
+	}}
+	svc := service.New(plStore, okProvider{})
+	tv := domain.TV{ID: "tv1", Name: "Quarto 1 tv", Host: "192.168.1.12", AVTransportURL: "http://192.168.1.12:9197/upnp/control/AVTransport1"}
+	ctrl := &fakeTVCtrl{tv: tv}
+	castSvc := service.NewCastService(&memTVStore{data: map[string]domain.TV{"tv1": tv}}, ctrl, svc, fakeSealer{})
+
+	h := New(Deps{
+		Service:   svc,
+		Cast:      castSvc,
+		Sealer:    fakeSealer{},
+		Stream:    http.NotFoundHandler(),
+		Web:       fstest.MapFS{"index.html": {Data: []byte("<h1>ui</h1>")}},
+		Log:       slog.New(slog.NewTextHandler(io.Discard, nil)),
+		PublicURL: "http://192.168.1.17:8088",
+	})
+
+	rec := do(h, "GET", "/api/playlists/p1/series/42", "", nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("series info status = %d: %s", rec.Code, rec.Body)
+	}
+	var got domain.SeriesDetails
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || got.Name != "Serie Teste" || len(got.Seasons) != 1 || len(got.Seasons[0].Episodes) != 1 {
+		t.Fatalf("series details = %+v, err = %v", got, err)
+	}
+
+	// Series with nil seasons slice must serialize seasons as [] (never null).
+	emptyRec := do(h, "GET", "/api/playlists/p1/series/empty", "", nil)
+	if emptyRec.Code != http.StatusOK || !strings.Contains(emptyRec.Body.String(), `"seasons":[]`) {
+		t.Errorf("empty series = %d %s", emptyRec.Code, emptyRec.Body)
+	}
+
+	if rec := do(h, "GET", "/api/playlists/p1/series/nope", "", nil); rec.Code != http.StatusNotFound {
+		t.Errorf("missing series status = %d, want 404", rec.Code)
+	}
+	if rec := do(h, "GET", "/api/playlists/missing/series/42", "", nil); rec.Code != http.StatusNotFound {
+		t.Errorf("missing playlist status = %d, want 404", rec.Code)
+	}
+	if rec := do(h, "GET", "/api/playlists/p1/series/..bad", "", nil); rec.Code != http.StatusBadRequest {
+		t.Errorf("bad series id status = %d, want 400", rec.Code)
+	}
+
+	// Playing an MP4 series episode must return hls=false; an M3U8 episode must return hls=true.
+	playMP4 := do(h, "POST", "/api/playlists/p1/play", `{"kind":"series","item":"101.mp4"}`, nil)
+	if playMP4.Code != http.StatusOK || !strings.Contains(playMP4.Body.String(), `"hls":false`) {
+		t.Errorf("play mp4 episode = %d %s", playMP4.Code, playMP4.Body)
+	}
+	playHLS := do(h, "POST", "/api/playlists/p1/play", `{"kind":"series","item":"101.m3u8"}`, nil)
+	if playHLS.Code != http.StatusOK || !strings.Contains(playHLS.Body.String(), `"hls":true`) {
+		t.Errorf("play hls episode = %d %s", playHLS.Code, playHLS.Body)
+	}
+
+	// Casting a series episode to DLNA TV.
+	castRec := do(h, "POST", "/api/tvs/tv1/play", `{"playlistId":"p1","kind":"series","item":"101.mp4","title":"Serie Teste - S01E01"}`, nil)
+	if castRec.Code != http.StatusOK || ctrl.lastURL != "http://192.168.1.17:8088/stream/sealed" {
+		t.Errorf("cast series = %d %s (url=%q)", castRec.Code, castRec.Body, ctrl.lastURL)
+	}
+}
+
 func TestMultiPageStaticRoutes(t *testing.T) {
 	h := New(Deps{
 		Service: service.New(&memStore{data: map[string]domain.Playlist{}}, noProviders{}),
@@ -234,6 +327,7 @@ func TestMultiPageStaticRoutes(t *testing.T) {
 		Stream:  http.NotFoundHandler(),
 		Web: fstest.MapFS{
 			"index.html":    {Data: []byte("<h1>catalogo</h1>")},
+			"series.html":   {Data: []byte("<h1>serie</h1>")},
 			"player.html":   {Data: []byte("<h1>player</h1>")},
 			"lists.html":    {Data: []byte("<h1>listas</h1>")},
 			"settings.html": {Data: []byte("<h1>configuracoes</h1>")},
@@ -245,6 +339,7 @@ func TestMultiPageStaticRoutes(t *testing.T) {
 		want string
 	}{
 		{"/", "catalogo"},
+		{"/series.html", "serie"},
 		{"/player.html", "player"},
 		{"/lists.html", "listas"},
 		{"/settings.html", "configuracoes"},

@@ -35,6 +35,7 @@ func (m *memStore) Delete(_ context.Context, id string) error {
 
 type fakeProvider struct {
 	items     []domain.Item
+	series    map[string]domain.SeriesDetails
 	refreshed *int
 }
 
@@ -46,6 +47,12 @@ func (f fakeProvider) Items(context.Context, domain.ContentKind, string) ([]doma
 }
 func (f fakeProvider) Stream(_ context.Context, _ domain.ContentKind, id string) (domain.Stream, error) {
 	return domain.Stream{URL: "http://up/" + id}, nil
+}
+func (f fakeProvider) SeriesInfo(_ context.Context, id string) (domain.SeriesDetails, error) {
+	if d, ok := f.series[id]; ok {
+		return d, nil
+	}
+	return domain.SeriesDetails{}, domain.ErrNotFound
 }
 func (f fakeProvider) Refresh(context.Context) error {
 	if f.refreshed != nil {
@@ -143,5 +150,76 @@ func TestRefreshCallsProviderAndChecksMissing(t *testing.T) {
 	}
 	if err := s.Refresh(ctx, "missing"); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("missing refresh err = %v, want ErrNotFound", err)
+	}
+}
+
+type bareProvider struct{}
+
+func (bareProvider) Categories(context.Context, domain.ContentKind) ([]domain.Category, error) {
+	return nil, nil
+}
+func (bareProvider) Items(context.Context, domain.ContentKind, string) ([]domain.Item, error) {
+	return nil, nil
+}
+func (bareProvider) Stream(context.Context, domain.ContentKind, string) (domain.Stream, error) {
+	return domain.Stream{}, nil
+}
+
+type bareFactory struct{}
+
+func (bareFactory) New(domain.Playlist) (domain.Provider, error) { return bareProvider{}, nil }
+
+func TestSeriesInfoDelegatesAndValidates(t *testing.T) {
+	want := domain.SeriesDetails{
+		ID:   "42",
+		Name: "Serie Teste",
+		Seasons: []domain.Season{
+			{Number: 1, Name: "Temporada 1", Episodes: []domain.Episode{{ID: "101.mp4", Number: 1, Season: 1, Title: "Ep 1"}}},
+		},
+	}
+	s := New(&memStore{data: map[string]domain.Playlist{}}, fakeFactory{fakeProvider{
+		items:  []domain.Item{{ID: "42", Name: "Serie Teste", Kind: domain.Series}},
+		series: map[string]domain.SeriesDetails{"42": want},
+	}})
+	ctx := context.Background()
+	p, err := s.Create(ctx, PlaylistInput{Name: "x", URL: "http://a/list.m3u"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Categories(ctx, p.ID, domain.Series); err != nil {
+		t.Fatalf("Categories(Series): %v", err)
+	}
+	page, err := s.Items(ctx, p.ID, ItemsQuery{Kind: domain.Series, Search: "serie"})
+	if err != nil || page.Total != 1 {
+		t.Fatalf("Items(Series) = %+v, err = %v", page, err)
+	}
+	got, err := s.SeriesInfo(ctx, p.ID, "42")
+	if err != nil || got.Name != "Serie Teste" || len(got.Seasons) != 1 {
+		t.Fatalf("SeriesInfo = %+v, err = %v", got, err)
+	}
+	st, err := s.Play(ctx, p.ID, domain.Series, "101.mp4")
+	if err != nil || st.URL != "http://up/101.mp4" {
+		t.Fatalf("Play(Series) = %+v, err = %v", st, err)
+	}
+	for _, bad := range []string{"  ", "../bad", "%2e%2e%2f", "a/b"} {
+		if _, err := s.SeriesInfo(ctx, p.ID, bad); !errors.Is(err, domain.ErrInvalid) {
+			t.Errorf("SeriesInfo(%q) err = %v, want ErrInvalid", bad, err)
+		}
+		if _, err := s.Play(ctx, p.ID, domain.Series, bad); !errors.Is(err, domain.ErrInvalid) {
+			t.Errorf("Play(%q) err = %v, want ErrInvalid", bad, err)
+		}
+	}
+	if _, err := s.SeriesInfo(ctx, p.ID, "nope"); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("missing series err = %v, want ErrNotFound", err)
+	}
+	if _, err := s.SeriesInfo(ctx, "missing", "42"); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("missing playlist err = %v, want ErrNotFound", err)
+	}
+
+	// Provider without SeriesProvider implementation must return ErrInvalid.
+	bare := New(&memStore{data: map[string]domain.Playlist{}}, bareFactory{})
+	bp, _ := bare.Create(ctx, PlaylistInput{Name: "b", URL: "http://a/list.m3u"})
+	if _, err := bare.SeriesInfo(ctx, bp.ID, "42"); !errors.Is(err, domain.ErrInvalid) {
+		t.Errorf("unsupported SeriesProvider err = %v, want ErrInvalid", err)
 	}
 }

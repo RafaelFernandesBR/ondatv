@@ -192,11 +192,30 @@ func (s *Service) Play(ctx context.Context, playlistID string, kind domain.Conte
 	if !kind.Valid() {
 		return domain.Stream{}, fmt.Errorf("%w: unknown kind %q", domain.ErrInvalid, kind)
 	}
+	if !domain.ValidItemID(itemID) {
+		return domain.Stream{}, fmt.Errorf("%w: invalid item id", domain.ErrInvalid)
+	}
 	prov, err := s.provide(ctx, playlistID)
 	if err != nil {
 		return domain.Stream{}, err
 	}
 	return prov.Stream(ctx, kind, itemID)
+}
+
+// SeriesInfo returns metadata, seasons and episodes for a series item.
+func (s *Service) SeriesInfo(ctx context.Context, playlistID, seriesID string) (domain.SeriesDetails, error) {
+	if !domain.ValidItemID(seriesID) {
+		return domain.SeriesDetails{}, fmt.Errorf("%w: invalid series id", domain.ErrInvalid)
+	}
+	prov, err := s.provide(ctx, playlistID)
+	if err != nil {
+		return domain.SeriesDetails{}, err
+	}
+	sp, ok := prov.(domain.SeriesProvider)
+	if !ok {
+		return domain.SeriesDetails{}, fmt.Errorf("%w: series not supported by provider", domain.ErrInvalid)
+	}
+	return sp.SeriesInfo(ctx, seriesID)
 }
 
 func newID() string {

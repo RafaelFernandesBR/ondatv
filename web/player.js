@@ -1,7 +1,7 @@
 "use strict";
 
 (function initPlayer() {
-  const { $, STORAGE, announce, api, remember, recall, loadSession } = window.IPTV;
+  const { $, STORAGE, announce, api, remember, recall, saveSession, loadSession, safeReturnURL } = window.IPTV;
 
   const el = {
     backLink: $("back-link"),
@@ -25,6 +25,9 @@
     tvMuteBtn: $("tv-mute-btn"),
     tvStatusBtn: $("tv-status-btn"),
     tvReplayBtn: $("tv-replay-btn"),
+    episodeNav: $("episode-nav"),
+    prevEpLink: $("prev-ep-link"),
+    nextEpLink: $("next-ep-link"),
   };
 
   const TV_STATES = {
@@ -193,7 +196,7 @@
     el.nowPlaying.textContent = `Carregando ${item.name} no navegador…`;
     announce(`Abrindo ${item.name}…`);
     try {
-      const stream = await api(`/api/playlists/${item.playlistId}/play`, {
+      const stream = await api(`/api/playlists/${encodeURIComponent(item.playlistId)}/play`, {
         method: "POST",
         body: JSON.stringify({ kind: item.kind, item: item.id }),
       });
@@ -390,23 +393,104 @@
 
   // ---- Init ----
 
-  async function bootstrap() {
-    const ret = loadSession(STORAGE.catalogReturn);
-    if (typeof ret === "string" && ret.startsWith("index.html")) {
-      el.backLink.href = ret;
+  function buildEpisodePlayerURL(playlistId, seriesId, season, ep) {
+    const qs = new URLSearchParams({
+      playlist: playlistId,
+      kind: "series",
+      item: ep.id,
+      name: ep.name,
+      series: seriesId,
+      season: String(season),
+    });
+    return `player.html?${qs.toString()}`;
+  }
+
+  function setupSeriesNavigation(playlistId, seriesId, season, currentEpId) {
+    const fallbackSeriesQS = new URLSearchParams({ playlist: playlistId, series: seriesId });
+    if (season !== "") fallbackSeriesQS.set("season", season);
+    const fallbackHref = `series.html?${fallbackSeriesQS.toString()}`;
+
+    const savedReturn = safeReturnURL(loadSession(STORAGE.seriesReturn), "series.html");
+    let backHref = fallbackHref;
+    if (savedReturn.startsWith("series.html?")) {
+      const rqs = new URLSearchParams(savedReturn.slice("series.html?".length));
+      if (rqs.get("playlist") === playlistId && rqs.get("series") === seriesId) {
+        backHref = savedReturn;
+      }
     }
+    el.backLink.href = backHref;
+    el.backLink.textContent = "Voltar aos episódios";
+
+    const ctx = loadSession(STORAGE.seriesEpisodes);
+    if (
+      !ctx ||
+      ctx.playlistId !== playlistId ||
+      ctx.seriesId !== seriesId ||
+      (season !== "" && String(ctx.season) !== String(season)) ||
+      !Array.isArray(ctx.episodes)
+    ) {
+      el.episodeNav.hidden = true;
+      return;
+    }
+
+    const idx = ctx.episodes.findIndex((e) => e && e.id === currentEpId);
+    if (idx < 0) {
+      el.episodeNav.hidden = true;
+      return;
+    }
+
+    // Keep lastEpisodeId synced so returning to series.html focuses the last watched episode.
+    saveSession(STORAGE.seriesEpisodes, { ...ctx, lastEpisodeId: currentEpId });
+
+    const prev = idx > 0 ? ctx.episodes[idx - 1] : null;
+    const next = idx < ctx.episodes.length - 1 ? ctx.episodes[idx + 1] : null;
+    const effectiveSeason = season !== "" ? season : ctx.season;
+
+    if (prev && prev.id) {
+      el.prevEpLink.href = buildEpisodePlayerURL(playlistId, seriesId, effectiveSeason, prev);
+      el.prevEpLink.setAttribute("aria-label", `Episódio anterior: ${prev.label || prev.name}`);
+      el.prevEpLink.hidden = false;
+      el.prevEpLink.addEventListener("click", () => {
+        saveSession(STORAGE.seriesEpisodes, { ...ctx, lastEpisodeId: prev.id });
+      });
+    } else {
+      el.prevEpLink.hidden = true;
+    }
+
+    if (next && next.id) {
+      el.nextEpLink.href = buildEpisodePlayerURL(playlistId, seriesId, effectiveSeason, next);
+      el.nextEpLink.setAttribute("aria-label", `Próximo episódio: ${next.label || next.name}`);
+      el.nextEpLink.hidden = false;
+      el.nextEpLink.addEventListener("click", () => {
+        saveSession(STORAGE.seriesEpisodes, { ...ctx, lastEpisodeId: next.id });
+      });
+    } else {
+      el.nextEpLink.hidden = true;
+    }
+
+    el.episodeNav.hidden = !prev && !next;
+  }
+
+  async function bootstrap() {
+    el.backLink.href = safeReturnURL(loadSession(STORAGE.catalogReturn), "index.html");
 
     const qs = new URLSearchParams(location.search);
     const playlistId = qs.get("playlist");
     const kind = qs.get("kind");
     const id = qs.get("item");
     const name = qs.get("name") || "Conteúdo";
+    const seriesId = qs.get("series") || "";
+    const season = qs.get("season") || "";
 
     if (!playlistId || !kind || !id) {
       el.noMedia.hidden = false;
       el.playerSection.hidden = true;
       announce("Nenhum conteúdo selecionado. Volte ao catálogo.");
       return;
+    }
+
+    if (kind === "series" && seriesId) {
+      setupSeriesNavigation(playlistId, seriesId, season, id);
     }
 
     state.item = { playlistId, kind, id, name };
